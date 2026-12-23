@@ -49,20 +49,3 @@ jobs:
 
       - name: Build
         run: npm run build
-
-
-  # OPTIONAL: smoke eval. Replays saved model outputs (no model, no images, no
-  # network) to check that the metric code still produces the expected numbers.
-  # smoke-eval:
-  #   name: Smoke eval (replay)
-  #   runs-on: ubuntu-latest
-  #   timeout-minutes: 10
-  #   steps:
-  #     - uses: actions/checkout@v4
-  #     - uses: actions/setup-node@v4
-  #       with:
-  #         node-version: 22
-  #         cache: npm
-  #     - run: npm ci
-  #     - name: Replay saved outputs and compare metrics
-  #       run: npm run eval:smoke

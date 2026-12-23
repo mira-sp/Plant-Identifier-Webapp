@@ -10,7 +10,7 @@ A web app that identifies plants with an AI model running locally. Upload a phot
 - **Local AI identification:** a vision model (default: `qwen2.5vl:7b`) runs on your machine through Ollama.
 - **Structured output:** a single zod schema defines the response format. It provides the TypeScript types, runtime validation, and the JSON schema Ollama uses to constrain the model's output.
 - **Plant information:** common name, scientific name, description, care info (light, water, temperature, soil, humidity) and fun facts.
-- **Map view:** Leaflet shows the plant's native regions.
+- **Map view:** a bundled world map shades the plant's native regions. It works offline and loads no map tiles.
 - **Clear error messages:** for example when Ollama isn't running or the model isn't installed yet.
 
 ---
@@ -24,7 +24,7 @@ A web app that identifies plants with an AI model running locally. Upload a phot
 | Styling | Tailwind CSS 3 |
 | Schema and validation | zod 4 |
 | AI | Ollama with a local vision model |
-| Maps | Leaflet, react-leaflet |
+| Maps | Bundled SVG from Natural Earth data (`scripts/build-world-map.ts`) |
 | Camera | `navigator.mediaDevices.getUserMedia()` |
 
 ---
@@ -159,7 +159,7 @@ To try the pipeline or the eval without a GPU, run the fake Ollama server: `npx 
 - Images are only sent to the local Ollama server and are never stored.
 - No external AI services and no API keys.
 - Fonts are bundled at build time via `next/font` and served by the app itself.
-- Limitation: the map view loads map tiles from OpenStreetMap. This is planned to be replaced with a bundled offline map.
+- The map is bundled with the app, so showing native regions makes no network requests.
 - Next.js collects anonymous telemetry by default. Turn it off with `npx next telemetry disable`.
 
 ---
@@ -182,7 +182,8 @@ To try the pipeline or the eval without a GPU, run the fake Ollama server: `npx 
 │   └── runs/<id>/              # samples.jsonl, summary.json, summary.md
 ├── scripts/
 │   ├── eval.ts                 # npm run eval
-│   └── eval-data.ts            # npm run eval:data
+│   ├── eval-data.ts            # npm run eval:data
+│   └── build-world-map.ts      # Regenerates app/components/world-map-paths.ts
 ├── lib/
 │   ├── schema.ts               # zod schemas: types, validation, JSON schemas for Ollama
 │   └── pipeline/
@@ -209,6 +210,8 @@ To try the pipeline or the eval without a GPU, run the fake Ollama server: `npx 
 | "The local AI model is not running" | Ollama isn't running. Start it with `ollama serve` or the Ollama app. |
 | "Model ... is not installed" | The model is missing. Download it with `ollama pull <model>`. |
 | "The local AI model returned incomplete plant data" | The model's response was incomplete. Try again or use a larger model. |
+| "The local AI model ran out of memory" | The model needs more RAM or VRAM than is free. Close other programs or switch to a smaller model with `OLLAMA_MODEL`. |
+| "Server configuration error: PIPELINE_MODE ..." | `PIPELINE_MODE` has a typo. Use `two-stage` or `single`. |
 | "We couldn't find a plant in this photo" | The model decided the image shows no plant. Try a closer photo of the leaves or flowers. |
 
 ---
@@ -231,5 +234,5 @@ Note: local models of this size usually identify common houseplants and garden p
 
 - Use eval calibration to show several candidates when confidence is low
 - Replace the vision-model classify stage with a dedicated plant classifier
-- Privacy: strip EXIF and GPS data in the browser, shrink images before sending, keep history only in the browser, offline map without external tiles, Content Security Policy
+- Privacy: strip EXIF and GPS data in the browser, shrink images before sending, keep history only in the browser, Content Security Policy
 - Playwright end-to-end tests, CI with GitHub Actions

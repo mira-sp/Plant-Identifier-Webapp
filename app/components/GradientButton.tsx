@@ -35,6 +35,7 @@ const Button = ({
   size = 'md', 
   className = '', 
   isLoading = false,
+  disabled,
   ...props 
 }: ButtonProps) => {
   // Loading state
@@ -64,8 +65,9 @@ const Button = ({
   return (
     <button 
       className={`${baseStyles} ${variantStyles[variant]} ${sizeStyles[size]} ${className}`}
-      disabled={isLoading}
       {...props}
+      disabled={disabled || isLoading}
+      aria-busy={isLoading || undefined}
     >
       {isLoading && loadingMarkup}
       {children}

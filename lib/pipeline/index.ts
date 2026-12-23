@@ -1,7 +1,7 @@
 import type { Candidate, PlantDetails, PlantResult } from '@/lib/schema';
 import { classify, classifyAndDescribe } from './classify';
 import { describe } from './describe';
-import type { Stage } from './ollama';
+import { PipelineConfigError, type Stage } from './ollama';
 
 export * from './ollama';
 export { buildClassifyPrompt, buildSinglePrompt } from './classify';
@@ -10,7 +10,15 @@ export { buildDescribePrompt } from './describe';
 // The API route and the eval script both call identifyPlant(), so the
 // eval measures exactly the code that runs in production.
 
-export type PipelineMode = 'two-stage' | 'single';
+export const PIPELINE_MODES = ['two-stage', 'single'] as const;
+export type PipelineMode = (typeof PIPELINE_MODES)[number];
+
+function modeFromEnv(): PipelineMode | undefined {
+  const value = process.env.PIPELINE_MODE?.trim();
+  if (!value) return undefined;
+  if ((PIPELINE_MODES as readonly string[]).includes(value)) return value as PipelineMode;
+  throw new PipelineConfigError(`PIPELINE_MODE must be one of ${PIPELINE_MODES.join(', ')}, got "${value}"`);
+}
 
 export type IdentifyOptions = {
   mode?: PipelineMode;
@@ -43,7 +51,7 @@ export type IdentifyOutcome = {
 export function resolveOptions(options: IdentifyOptions = {}): Required<Omit<IdentifyOptions, 'signal'>> {
   const classifyModel = options.classifyModel ?? process.env.OLLAMA_MODEL ?? 'qwen2.5vl:7b';
   return {
-    mode: options.mode ?? (process.env.PIPELINE_MODE as PipelineMode | undefined) ?? 'two-stage',
+    mode: options.mode ?? modeFromEnv() ?? 'two-stage',
     host: options.host ?? process.env.OLLAMA_HOST ?? 'http://127.0.0.1:11434',
     classifyModel,
     describeModel: options.describeModel ?? process.env.OLLAMA_DESCRIBE_MODEL ?? classifyModel,

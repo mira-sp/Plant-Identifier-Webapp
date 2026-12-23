@@ -25,6 +25,9 @@ export class OllamaRequestError extends PipelineError {
   }
 }
 
+// Invalid server configuration, e.g. an unknown PIPELINE_MODE
+export class PipelineConfigError extends PipelineError {}
+
 // The model answered, but not with data matching the schema
 export class InvalidModelOutputError extends PipelineError {
   constructor(readonly stage: Stage, readonly raw: string, readonly reason: string) {

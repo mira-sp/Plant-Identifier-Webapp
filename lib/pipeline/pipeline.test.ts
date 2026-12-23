@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeCandidates, fakeDetails, startFakeOllama, type FakeOllama } from '@/test/mocks/ollama';
 import {
   identifyPlant,
@@ -6,6 +6,8 @@ import {
   ModelNotInstalledError,
   OllamaRequestError,
   OllamaUnavailableError,
+  PipelineConfigError,
+  resolveOptions,
   type IdentifyOptions
 } from '@/lib/pipeline';
 
@@ -132,5 +134,29 @@ describe('identifyPlant errors', () => {
     await expect(identifyPlant(image, { ...options, host: 'http://127.0.0.1:1' })).rejects.toBeInstanceOf(
       OllamaUnavailableError
     );
+  });
+});
+
+describe('resolveOptions', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('reads PIPELINE_MODE from the environment', () => {
+    vi.stubEnv('PIPELINE_MODE', 'single');
+    expect(resolveOptions().mode).toBe('single');
+  });
+
+  it('defaults to two-stage when PIPELINE_MODE is unset or empty', () => {
+    vi.stubEnv('PIPELINE_MODE', '');
+    expect(resolveOptions().mode).toBe('two-stage');
+  });
+
+  it('rejects an unknown PIPELINE_MODE instead of silently falling back', () => {
+    vi.stubEnv('PIPELINE_MODE', 'singel');
+    expect(() => resolveOptions()).toThrow(PipelineConfigError);
+  });
+
+  it('lets an explicit mode override the environment', () => {
+    vi.stubEnv('PIPELINE_MODE', 'singel');
+    expect(resolveOptions({ mode: 'single' }).mode).toBe('single');
   });
 });

@@ -68,6 +68,32 @@ describe('POST /api/identify', () => {
     }
   });
 
+  it('returns 502 with a memory hint when Ollama runs out of memory', async () => {
+    fake.enqueue({ status: 500, body: { error: 'model requires more system memory (9.1 GiB) than is available (4.2 GiB)' } });
+    const response = await upload(photo());
+    expect(response.status).toBe(502);
+    expect((await response.json()).error).toMatch(/ran out of memory/);
+  });
+
+  it('returns 502 with the Ollama status on other Ollama errors', async () => {
+    fake.enqueue({ status: 500, body: { error: 'llama runner process has terminated' } });
+    const response = await upload(photo());
+    expect(response.status).toBe(502);
+    expect((await response.json()).error).toMatch(/Ollama returned 500/);
+  });
+
+  it('returns 500 naming the setting when PIPELINE_MODE is invalid', async () => {
+    vi.stubEnv('PIPELINE_MODE', 'two_stage');
+    try {
+      const response = await upload(photo());
+      expect(response.status).toBe(500);
+      expect((await response.json()).error).toMatch(/PIPELINE_MODE must be one of two-stage, single, got "two_stage"/);
+      expect(fake.requests).toHaveLength(0);
+    } finally {
+      vi.stubEnv('PIPELINE_MODE', 'two-stage');
+    }
+  });
+
   it('returns 503 when Ollama is not running', async () => {
     vi.stubEnv('OLLAMA_HOST', 'http://127.0.0.1:1');
     try {

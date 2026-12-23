@@ -4,7 +4,9 @@ import {
   identifyPlant,
   InvalidModelOutputError,
   ModelNotInstalledError,
-  OllamaUnavailableError
+  OllamaRequestError,
+  OllamaUnavailableError,
+  PipelineConfigError
 } from '@/lib/pipeline';
 
 type ErrorResponse = NextResponse<IdentifyError>;
@@ -20,6 +22,15 @@ function mapError(error: unknown): ErrorResponse {
   }
   if (error instanceof InvalidModelOutputError) {
     return fail('The local AI model returned incomplete plant data. Please try again.', 502);
+  }
+  if (error instanceof OllamaRequestError) {
+    if (/memory/i.test(error.details)) {
+      return fail('The local AI model ran out of memory. Close other programs or use a smaller model.', 502);
+    }
+    return fail(`The local AI model failed (Ollama returned ${error.status}). Check the Ollama logs for details.`, 502);
+  }
+  if (error instanceof PipelineConfigError) {
+    return fail(`Server configuration error: ${error.message}`, 500);
   }
   return fail('Failed to identify plant', 500);
 }
